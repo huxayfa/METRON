@@ -197,6 +197,50 @@ void mt_sched_init(void)
     memset(mt_k.rq_bitmap, 0, sizeof(mt_k.rq_bitmap));
     mt_k.current = NULL;
     mt_k.need_resched = false;
+    mt_k.rr_quantum = METRON_RR_QUANTUM_NS;
+    memset(&mt_k.rr_timer, 0, sizeof(mt_k.rr_timer));
+}
+
+/* ---- round-robin quantum ----------------------------------------------- */
+
+static void rr_expire(mt_timer_t *timer, void *arg);
+
+void mt_sched_rr_update(void)
+{
+    struct mt_task *cur = mt_k.current;
+    bool needed = mt_k.round_robin && mt_k.running && cur && cur != mt_k.idle &&
+                  cur->state == MT_TASK_RUNNING &&
+                  mt_k.rq_len[cur->priority] > 0;
+    if (!needed) {
+        if (mt_k.rr_timer.active) {
+            mt_timer_kernel_cancel(&mt_k.rr_timer);
+        }
+        return;
+    }
+    if (!mt_k.rr_timer.active && mt_k.rr_quantum > 0) {
+        mt_timer_kernel_start(&mt_k.rr_timer, mt_k.rr_quantum, 0,
+                              rr_expire, NULL);
+    }
+}
+
+static void rr_expire(mt_timer_t *timer, void *arg)
+{
+    (void)timer;
+    (void)arg;
+    struct mt_task *cur = mt_k.current;
+    if (!cur || cur == mt_k.idle || cur->state != MT_TASK_RUNNING) {
+        return;
+    }
+    if (mt_k.rq_len[cur->priority] == 0) {
+        return;
+    }
+    /* Move the running task to the tail of its priority level and let the
+     * scheduler pick the new head (equal priority does not otherwise
+     * trigger preemption). */
+    cur->state = MT_TASK_READY;
+    mt_rq_insert(cur);
+    mt_k.need_resched = true;
+    mt_trace_event(MT_TRACE_TASK_READY, cur->id, 0);
 }
 
 struct mt_task *mt_sched_next(void)
@@ -217,13 +261,14 @@ struct mt_task *mt_sched_next(void)
     if (next == prev && prev != NULL) {
         prev->state = MT_TASK_RUNNING;
         mt_k.need_resched = false;
+        mt_sched_rr_update();
         return prev;
     }
 
     mt_time_t now = mt_clock_now();
     if (prev) {
         if (prev->state == MT_TASK_RUNNING) {
-            prev->stats.exec_ns += now - prev->last_start;
+            mt_task_account_exec(prev);
             prev->state = MT_TASK_READY;
             if (prev != mt_k.idle) {
                 mt_rq_insert(prev);
@@ -242,6 +287,10 @@ struct mt_task *mt_sched_next(void)
     mt_k.current = next;
     mt_k.need_resched = false;
     mt_k.rr_quantum_used = 0;
+    if (mt_k.rr_timer.active) {
+        mt_timer_kernel_cancel(&mt_k.rr_timer);
+    }
+    mt_sched_rr_update();
     return next;
 }
 
@@ -257,6 +306,18 @@ bool mt_sched_preemption_pending(void)
     return mt_rq_highest_priority() > cur->priority;
 }
 
+void mt_task_account_exec(struct mt_task *task)
+{
+    if (!task || task == mt_k.idle) {
+        return;
+    }
+    mt_time_t now = mt_clock_now();
+    if (task->last_start && mt_time_reached(now, task->last_start)) {
+        task->stats.exec_ns += now - task->last_start;
+    }
+    task->last_start = now;
+}
+
 mt_status_t mt_sched_block(mt_block_reason_t reason, mt_time_t timeout_ns,
                            void *wait_obj)
 {
@@ -266,6 +327,10 @@ mt_status_t mt_sched_block(mt_block_reason_t reason, mt_time_t timeout_ns,
         mt_irq_restore(key);
         return MT_ERR_STATE;
     }
+    if (mt_irq_in_interrupt()) {
+        mt_panic("blocking call from interrupt context (task %d)", cur->id);
+    }
+    mt_task_account_exec(cur);
     cur->state = MT_TASK_BLOCKED;
     cur->block_reason = reason;
     cur->wait_obj = wait_obj;
@@ -320,6 +385,7 @@ void mt_task_wake(struct mt_task *task, mt_status_t result)
     if (!mt_k.current || task->priority > mt_k.current->priority) {
         mt_k.need_resched = true;
     }
+    mt_sched_rr_update();
 }
 
 void mt_task_release_locked(struct mt_task *task)
@@ -330,8 +396,16 @@ void mt_task_release_locked(struct mt_task *task)
     }
     task->stats.releases++;
     task->job_active = true;
+    task->job_missed = false;
     if (task->deadline_ns) {
         task->abs_deadline = mt_clock_now() + task->deadline_ns;
+        if (task->deadline_timer_armed) {
+            mt_timer_kernel_cancel(&task->deadline_timer);
+            task->deadline_timer_armed = false;
+        }
+        mt_timer_kernel_start(&task->deadline_timer, task->deadline_ns, 0,
+                              mt_task_deadline_expired, task);
+        task->deadline_timer_armed = true;
     }
     mt_trace_event(MT_TRACE_RELEASE, task->id, 0);
     if (task->state == MT_TASK_BLOCKED &&
@@ -356,22 +430,10 @@ void mt_sched_maybe_switch(void)
 
 void mt_sched_tick_locked(void)
 {
-    /* Round-robin is implemented with a one-shot quantum timer; this
-     * hook is kept for ports with a periodic tick. */
-    if (!mt_k.round_robin || !mt_k.current || mt_k.current == mt_k.idle) {
-        return;
-    }
-    mt_k.rr_quantum_used += 1000000; /* nominal 1 ms tick */
-    if (mt_k.rr_quantum_used < METRON_RR_QUANTUM_NS) {
-        return;
-    }
-    mt_k.rr_quantum_used = 0;
-    if (mt_k.rq_len[mt_k.current->priority] > 0) {
-        struct mt_task *cur = mt_k.current;
-        cur->state = MT_TASK_READY;
-        mt_rq_insert(cur);
-        mt_k.need_resched = true;
-    }
+    /* Round-robin is implemented with a one-shot quantum timer
+     * (mt_sched_rr_update); this hook is kept for ports with a periodic
+     * tick and performs no additional work. */
+    (void)0;
 }
 
 /* ---- public scheduler API --------------------------------------------- */
@@ -381,9 +443,11 @@ void mt_sched_yield(void)
     uintptr_t key = mt_irq_save();
     struct mt_task *cur = mt_k.current;
     if (cur && cur != mt_k.idle && cur->state == MT_TASK_RUNNING) {
+        mt_task_account_exec(cur);
         cur->state = MT_TASK_READY;
         mt_rq_insert(cur);
         mt_k.yields++;
+        mt_sched_rr_update();
     }
     mt_k.need_resched = true;
     mt_arch_schedule();
@@ -403,4 +467,20 @@ void mt_sched_set_round_robin(bool enabled)
 bool mt_sched_round_robin(void)
 {
     return mt_k.round_robin;
+}
+
+void mt_sched_set_quantum(mt_time_t ns)
+{
+    uintptr_t key = mt_irq_save();
+    mt_k.rr_quantum = ns;
+    if (mt_k.rr_timer.active) {
+        mt_timer_kernel_cancel(&mt_k.rr_timer);
+    }
+    mt_sched_rr_update();
+    mt_irq_restore(key);
+}
+
+mt_time_t mt_sched_quantum(void)
+{
+    return mt_k.rr_quantum;
 }

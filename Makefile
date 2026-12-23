@@ -55,16 +55,18 @@ HOST_KERNEL_OBJS := $(patsubst %.c,$(BUILD)/host/obj/%.o,$(KERNEL_SRCS) $(HOST_A
 HOST_TEST_SRCS := $(sort $(wildcard tests/unit/*.c tests/integration/*.c tests/failure/*.c))
 HOST_TESTS := $(patsubst tests/%.c,$(BUILD)/host/tests/%,$(HOST_TEST_SRCS))
 HOST_ALL_TESTS := $(HOST_TESTS)
+HOST_BENCH_SRCS := $(sort $(wildcard benchmarks/host/*.c))
+HOST_BENCHES := $(patsubst benchmarks/host/%.c,$(BUILD)/host/benchmarks/%,$(HOST_BENCH_SRCS))
 
 RISCV_TEST_SRCS := $(sort $(wildcard tests/target/*.c))
-RISCV_BENCH_SRCS := $(sort $(wildcard benchmarks/*.c))
-RISCV_TESTS := $(patsubst tests/target/%.c,$(BUILD)/riscv32/tests/%,$(RISCV_TEST_SRCS)) \
-	$(patsubst benchmarks/%.c,$(BUILD)/riscv32/benchmarks/%,$(RISCV_BENCH_SRCS))
+RISCV_BENCH_SRCS := $(sort $(wildcard benchmarks/target/*.c))
+RISCV_TESTS := $(patsubst tests/target/%.c,$(BUILD)/riscv32/tests/%,$(RISCV_TEST_SRCS))
+RISCV_BENCHES := $(patsubst benchmarks/target/%.c,$(BUILD)/riscv32/benchmarks/%,$(RISCV_BENCH_SRCS))
 RISCV_KERNEL_OBJS := $(patsubst %.c,$(BUILD)/riscv32/obj/%.o,$(KERNEL_SRCS)) \
 	$(patsubst %.S,$(BUILD)/riscv32/obj/%.o,$(filter %.S,$(RISCV_ARCH_SRCS))) \
 	$(patsubst %.c,$(BUILD)/riscv32/obj/%.o,$(filter %.c,$(RISCV_ARCH_SRCS)))
 
-.PHONY: all host target test qemu-test bench experiments clean format-check
+.PHONY: all host target test qemu-test bench qemu-bench experiments clean format-check
 
 all: host
 
@@ -80,6 +82,10 @@ $(BUILD)/host/tests/%: tests/%.c $(HOST_KERNEL_OBJS)
 	@mkdir -p $(dir $@)
 	$(HOST_CC) $(HOST_CFLAGS) $< $(HOST_KERNEL_OBJS) $(HOST_LDFLAGS) -o $@
 
+$(BUILD)/host/benchmarks/%: benchmarks/host/%.c $(HOST_KERNEL_OBJS)
+	@mkdir -p $(dir $@)
+	$(HOST_CC) $(HOST_CFLAGS) $< $(HOST_KERNEL_OBJS) $(HOST_LDFLAGS) -o $@
+
 $(BUILD)/riscv32/obj/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CLANG) $(RISCV_CFLAGS) -c $< -o $@
@@ -92,7 +98,7 @@ $(BUILD)/riscv32/tests/%: tests/target/%.c $(RISCV_KERNEL_OBJS)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(RISCV_CFLAGS) $< $(RISCV_KERNEL_OBJS) $(RISCV_LDFLAGS) -o $@
 
-$(BUILD)/riscv32/benchmarks/%: benchmarks/%.c $(RISCV_KERNEL_OBJS)
+$(BUILD)/riscv32/benchmarks/%: benchmarks/target/%.c $(RISCV_KERNEL_OBJS)
 	@mkdir -p $(dir $@)
 	$(CLANG) $(RISCV_CFLAGS) $< $(RISCV_KERNEL_OBJS) $(RISCV_LDFLAGS) -o $@
 
@@ -101,15 +107,22 @@ test: host
 		echo "== $$t"; ./$$t; \
 	done
 	@echo "== python tests"
-	$(PYTHON) -m pytest -q tests/python 2>/dev/null || true
+	$(PYTHON) -m pytest -q tests/python
 
 qemu-test: target
 	@set -e; for t in $(RISCV_TESTS); do \
 		echo "== $$t"; scripts/run-qemu.sh $$t; \
 	done
 
-bench: host
-	@$(MAKE) --no-print-directory $(BUILD)/host/bench 2>/dev/null || true
+qemu-bench: $(RISCV_BENCHES)
+	@for b in $(RISCV_BENCHES); do \
+		echo "== $$b"; scripts/run-qemu.sh $$b 60 || exit 1; \
+	done
+
+bench: $(HOST_BENCHES)
+	@set -e; for b in $(HOST_BENCHES); do \
+		echo "== $$b"; ./$$b; \
+	done
 
 experiments:
 	$(PYTHON) tools/run_experiments.py --out experiments/results

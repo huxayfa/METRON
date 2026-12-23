@@ -118,6 +118,7 @@ typedef struct mt_kernel_state {
     volatile bool need_resched;
     volatile bool in_timer_irq;
     uint32_t rr_quantum_used;
+    mt_time_t rr_quantum;
     mt_timer_t rr_timer;
 
     /* counters */
@@ -171,11 +172,17 @@ void mt_task_wake(struct mt_task *task, mt_status_t result);
  * mark a new job and make it ready. IRQs must be off. */
 void mt_task_release_locked(struct mt_task *task);
 
+/* Charge elapsed CPU time to a running task and reset its start mark. */
+void mt_task_account_exec(struct mt_task *task);
+
 /* Called at kernel exit points to switch if needed. IRQs must be off. */
 void mt_sched_maybe_switch(void);
 
 /* Round-robin accounting on the timer tick. */
 void mt_sched_tick_locked(void);
+
+/* Arm/disarm the round-robin quantum timer for the running task. */
+void mt_sched_rr_update(void);
 
 /* ---- task internals -------------------------------------------------- */
 
@@ -184,6 +191,7 @@ void mt_task_set_state(struct mt_task *task, mt_task_state_t state);
 void mt_task_recalc_priority(struct mt_task *task);
 void mt_task_terminate_locked(struct mt_task *task);
 void mt_task_wait_timeout(mt_timer_t *timer, void *arg);
+void mt_task_deadline_expired(mt_timer_t *timer, void *arg);
 void mt_mutex_waiter_abandoned(struct mt_mutex *m);
 
 /* ---- timer internals ------------------------------------------------- */

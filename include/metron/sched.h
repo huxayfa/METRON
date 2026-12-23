@@ -29,4 +29,10 @@ uint32_t mt_sched_ready_count(void);
 void mt_sched_set_round_robin(bool enabled);
 bool mt_sched_round_robin(void);
 
+/* Round-robin time slice among equal-priority tasks (default from
+ * METRON_RR_QUANTUM_NS; 0 disables time slicing, leaving rotation to
+ * voluntary yields). */
+void mt_sched_set_quantum(mt_time_t ns);
+mt_time_t mt_sched_quantum(void);
+
 #endif /* METRON_SCHED_H */

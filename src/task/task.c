@@ -193,8 +193,7 @@ static void release_timer_cb(mt_timer_t *timer, void *arg)
                           release_timer_cb, task);
     task->release_timer_armed = true;
 }
-
-static void deadline_timer_cb(mt_timer_t *timer, void *arg)
+void mt_task_deadline_expired(mt_timer_t *timer, void *arg)
 {
     (void)timer;
     struct mt_task *task = arg;
@@ -270,6 +269,7 @@ mt_status_t mt_task_create(const mt_task_params_t *params, mt_tid_t *out)
     mt_arch_task_init(t);
     t->state = MT_TASK_READY;
     mt_rq_insert(t);
+    mt_sched_rr_update();
     mt_k.task_count++;
     mt_trace_event(MT_TRACE_TASK_CREATE, t->id, params->priority);
 
@@ -283,7 +283,7 @@ mt_status_t mt_task_create(const mt_task_params_t *params, mt_tid_t *out)
         t->release_timer_armed = true;
         if (params->deadline) {
             mt_timer_kernel_start(&t->deadline_timer, params->deadline, 0,
-                                  deadline_timer_cb, t);
+                                  mt_task_deadline_expired, t);
             t->deadline_timer_armed = true;
         }
     }
@@ -325,6 +325,9 @@ void mt_task_terminate_locked(struct mt_task *task)
         mt_rq_remove(task);
     }
     mt_trace_event(MT_TRACE_TASK_TERMINATE, task->id, 0);
+    if (task == mt_k.current) {
+        mt_task_account_exec(task);
+    }
     task->state = MT_TASK_TERMINATED;
     task->job_active = false;
     if (mt_k.task_count > 0) {
@@ -375,6 +378,7 @@ mt_status_t mt_task_suspend(mt_tid_t tid)
         mt_rq_remove(t);
         t->state = MT_TASK_SUSPENDED;
     } else if (t->state == MT_TASK_RUNNING && t == mt_k.current) {
+        mt_task_account_exec(t);
         t->state = MT_TASK_SUSPENDED;
         mt_k.need_resched = true;
         mt_arch_schedule();

@@ -74,7 +74,7 @@ static void put_uint(uint64_t v, uint32_t base, bool upper, int min_width,
     } while (tmp);
     while (width < min_width) {
         mt_putc(pad);
-        width--;
+        width++;
     }
     if (v == 0) {
         mt_putc('0');
