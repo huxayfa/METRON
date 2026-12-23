@@ -1,0 +1,11 @@
+# Build artifacts
+build/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors
+*.swp
+.DS_Store
