@@ -2,7 +2,7 @@
 
 **A small experimental real-time operating system for predictable execution and explicit timing behavior.**
 
-[![CI](https://github.com/Jelvantrix/METRON/actions/workflows/ci.yml/badge.svg)](https://github.com/Jelvantrix/METRON/actions/workflows/ci.yml)
+[![CI](https://github.com/huxayfa/METRON/actions/workflows/ci.yml/badge.svg)](https://github.com/huxayfa/METRON/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 METRON is written in C (kernel) and Python (analysis), with shell scripting
