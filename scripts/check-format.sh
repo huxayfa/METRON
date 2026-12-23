@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Lightweight style checks that need no external formatter:
 #   - no tabs in source files
 #   - no trailing whitespace

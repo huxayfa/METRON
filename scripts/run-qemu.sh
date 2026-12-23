@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Run a METRON RISC-V ELF under qemu-system-riscv32 (virt machine).
 #
 # Usage: scripts/run-qemu.sh <elf> [timeout-seconds]
