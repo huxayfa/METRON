@@ -19,12 +19,6 @@
 #define MT_ARCH_CTX_SIZE 4608
 #endif
 
-/* Interrupt numbers used by the kernel itself. Ports may register
- * board interrupts at higher numbers. */
-#define MT_IRQ_TIMER 0
-#define MT_IRQ_SOFT 1
-#define MT_IRQ_EXTERNAL 2
-
 struct mt_mutex;
 
 struct mt_task {

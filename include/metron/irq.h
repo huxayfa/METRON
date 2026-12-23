@@ -16,6 +16,12 @@
 typedef void (*mt_irq_handler_t)(void *arg);
 typedef void (*mt_defer_fn_t)(void *arg);
 
+/* Interrupt numbers reserved by the kernel. Ports register board
+ * interrupts at higher numbers. */
+#define MT_IRQ_TIMER 0
+#define MT_IRQ_SOFT 1
+#define MT_IRQ_EXTERNAL 2
+
 /* Register a handler for an interrupt number. Handlers run in
  * interrupt context. Returns MT_ERR_FULL when all slots are used,
  * MT_ERR_INVAL for bad arguments, MT_ERR_BUSY for a duplicate IRQ. */
