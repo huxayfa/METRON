@@ -195,7 +195,20 @@ def plot_all(results: dict, outdir: str) -> list[str]:
         ax.grid(True, alpha=0.3)
         save(fig, "switches_vs_tasks.png")
 
-    # 5. target lateness percentiles
+    # 5. trace timeline from a real exported trace
+    trace_csv = os.path.join(outdir, "trace_demo.csv")
+    if os.path.exists(trace_csv):
+        try:
+            import trace_analyze
+
+            events = trace_analyze.load_trace(trace_csv)
+            path = os.path.join(plots_dir, "trace_timeline.png")
+            trace_analyze.plot_timeline(events, path)
+            written.append(path)
+        except (ValueError, OSError):
+            pass
+
+    # 6. target lateness percentiles
     names = ["timer_lateness_ns", "dispatch_lateness_ns"]
     if any(f"{n}_median" in tgt for n in names):
         fig, ax = plt.subplots(figsize=(6, 3.5))
@@ -284,6 +297,14 @@ def main() -> int:
         run(["make", "build/host/benchmarks/sim_suite"])
         out = run([os.path.join("build", "host", "benchmarks", "sim_suite")])
         results["simulation"] = parse_results(out)
+
+        run(["make", "build/host/benchmarks/trace_demo"])
+        trace_csv = os.path.join(outdir, "trace_demo.csv")
+        out = run(
+            [os.path.join("build", "host", "benchmarks", "trace_demo")],
+            env={"METRON_TRACE_OUT": trace_csv},
+        )
+        results["simulation"].update(parse_results(out))
 
     if not args.skip_target:
         if qemu is None:

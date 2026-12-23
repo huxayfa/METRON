@@ -1,7 +1,7 @@
 # METRON experiment report
 
-Generated: 2026-12-23T09:54:35+00:00  
-Git revision: `da9002b` (dirty working tree)
+Generated: 2026-12-23T10:01:50+00:00  
+Git revision: `afeecbb` (dirty working tree)
 
 - Host: Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44
 - Host compiler: cc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
@@ -51,29 +51,32 @@ Git revision: `da9002b` (dirty working tree)
 | `sched_n8_max_resp_ns` | 2000 |
 | `sched_n8_misses` | 0 |
 | `sched_n8_switches` | 62 |
+| `trace_demo_dropped` | 0 |
+| `trace_demo_events` | 13 |
+| `trace_demo_switches` | 5 |
 
 ## QEMU RISC-V32 target results (emulation, 100 ns mtime)
 
 | metric | value |
 |---|---|
-| `dispatch_lateness_ns_max` | 1362400 |
-| `dispatch_lateness_ns_median` | 363800 |
-| `dispatch_lateness_ns_min` | 210800 |
+| `dispatch_lateness_ns_max` | 676900 |
+| `dispatch_lateness_ns_median` | 348000 |
+| `dispatch_lateness_ns_min` | 258100 |
 | `dispatch_lateness_ns_n` | 64 |
-| `dispatch_lateness_ns_p95` | 552200 |
-| `dispatch_lateness_ns_p99` | 1362400 |
-| `pingpong_per_switch_ns` | 142430 |
+| `dispatch_lateness_ns_p95` | 416500 |
+| `dispatch_lateness_ns_p99` | 676900 |
+| `pingpong_per_switch_ns` | 109111 |
 | `pingpong_switches` | 400 |
-| `pingpong_total_ns` | 56972000 |
-| `timer_lateness_ns_max` | 1553200 |
-| `timer_lateness_ns_median` | 212700 |
-| `timer_lateness_ns_min` | 89400 |
+| `pingpong_total_ns` | 43644400 |
+| `timer_lateness_ns_max` | 346200 |
+| `timer_lateness_ns_median` | 281100 |
+| `timer_lateness_ns_min` | 138300 |
 | `timer_lateness_ns_n` | 128 |
-| `timer_lateness_ns_p95` | 331100 |
-| `timer_lateness_ns_p99` | 511700 |
-| `trace_bare_loop_ns` | 217600 |
-| `trace_loop_ns` | 3729700 |
-| `trace_overhead_per_event_ns` | 7024 |
+| `timer_lateness_ns_p95` | 323900 |
+| `timer_lateness_ns_p99` | 341100 |
+| `trace_bare_loop_ns` | 106100 |
+| `trace_loop_ns` | 2941400 |
+| `trace_overhead_per_event_ns` | 5670 |
 
 ## Plots
 
@@ -84,6 +87,8 @@ Git revision: `da9002b` (dirty working tree)
 ![interference.png](plots/interference.png)
 
 ![switches_vs_tasks.png](plots/switches_vs_tasks.png)
+
+![trace_timeline.png](plots/trace_timeline.png)
 
 ![target_lateness.png](plots/target_lateness.png)
 

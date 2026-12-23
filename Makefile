@@ -12,6 +12,7 @@
 # `make experiments` reruns the experiment suite (see docs/benchmark-methodology.md).
 
 BUILD ?= build
+EXTRA_CFLAGS ?=
 HOST_CC ?= cc
 CLANG ?= clang
 PYTHON ?= python3
@@ -19,12 +20,12 @@ QEMU_RISCV32 ?= qemu-system-riscv32
 
 HOST_CFLAGS := -std=c11 -O2 -g -Wall -Wextra -Wpedantic -Wshadow \
 	-Wstrict-prototypes -Wmissing-prototypes -Wvla -Wformat=2 \
-	-MMD -MP -Iinclude -Isrc/kernel -Isimulator -Itests
+	-MMD -MP -Iinclude -Isrc/kernel -Isimulator -Itests $(EXTRA_CFLAGS)
 HOST_LDFLAGS :=
 
 RISCV_CFLAGS := --target=riscv32-unknown-elf -march=rv32imac -mabi=ilp32 \
 	-ffreestanding -nostdlib -O2 -g -Wall -Wextra -Wshadow \
-	-MMD -MP -Iinclude -Isrc/kernel -Isrc/arch/riscv32_virt/include
+	-MMD -MP -Iinclude -Isrc/kernel -Isrc/arch/riscv32_virt/include $(EXTRA_CFLAGS)
 RISCV_LDFLAGS := -fuse-ld=lld -nostdlib -Wl,--gc-sections \
 	-Wl,-T,src/arch/riscv32_virt/linker.ld
 

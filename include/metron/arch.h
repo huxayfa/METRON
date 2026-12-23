@@ -28,6 +28,12 @@ void mt_arch_putc(char c);
 /* Enter low-power idle until the next interrupt (or a no-op in sim). */
 void mt_arch_idle(void);
 
+/* Raise the port's software interrupt. On the RISC-V target this sets
+ * the CLINT msip bit; the trap handler clears it and dispatches the
+ * handler registered for MT_IRQ_SOFT. On the host it queues the same
+ * interrupt for the next checkpoint. */
+void mt_arch_raise_soft_irq(void);
+
 /* Stop the machine. Negative status means failure. Never returns. */
 void mt_arch_halt(int status) __attribute__((noreturn));
 

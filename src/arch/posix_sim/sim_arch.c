@@ -323,6 +323,13 @@ void mt_arch_checkpoint(void)
     mt_sim_checkpoint();
 }
 
+void mt_arch_raise_soft_irq(void)
+{
+    uintptr_t key = mt_arch_irq_save();
+    events_insert(sim_now, MT_IRQ_SOFT);
+    mt_arch_irq_restore(key);
+}
+
 void mt_arch_schedule(void)
 {
     struct mt_task *prev = mt_k.current;

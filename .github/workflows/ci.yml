@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  host-and-target:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld qemu-system-misc
+
+      - name: Versions
+        run: |
+          cc --version | head -1
+          clang --version | head -1
+          qemu-system-riscv32 --version | head -1
+          python3 --version
+
+      - name: Style check
+        run: scripts/check-format.sh
+
+      - name: Build host (warnings are errors)
+        run: make -j"$(nproc)" host EXTRA_CFLAGS=-Werror
+
+      - name: Host tests
+        run: |
+          set -e
+          for t in build/host/tests/*/*; do
+            case "$t" in *.d) continue;; esac
+            echo "== $t"
+            "./$t"
+          done
+
+      - name: Python tests
+        run: python3 -m pytest -q tests/python
+
+      - name: Build target (RISC-V32)
+        run: make -j"$(nproc)" target EXTRA_CFLAGS=-Werror
+
+      - name: Target tests under QEMU
+        run: make qemu-test
+
+      - name: Target benchmark under QEMU
+        run: make qemu-bench

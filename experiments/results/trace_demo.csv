@@ -1,0 +1,14 @@
+timestamp_ns,type,task,arg
+0,switch,2,255
+3000,task_block,2,1
+3000,switch,1,2
+7000,irq_enter,1,0
+7000,timer_expire,-,1
+7000,task_unblock,2,0
+7000,task_unblock,2,0
+7000,irq_exit,1,0
+7000,switch,2,1
+8000,task_terminate,2,0
+8000,switch,1,2
+12000,task_terminate,1,0
+12000,switch,0,1

@@ -209,6 +209,11 @@ void mt_arch_idle(void)
     __asm__ volatile("wfi");
 }
 
+void mt_arch_raise_soft_irq(void)
+{
+    mt_clint_trigger_soft_irq();
+}
+
 void mt_arch_halt(int status)
 {
     volatile uint32_t *finisher = (volatile uint32_t *)MT_TEST_FINISHER;

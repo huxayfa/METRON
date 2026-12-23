@@ -90,6 +90,22 @@ static void hi_task(void *arg)
     }
 }
 
+static int soft_irq_runs;
+static int soft_deferred_runs;
+
+static void soft_deferred(void *arg)
+{
+    (void)arg;
+    soft_deferred_runs++;
+}
+
+static void soft_handler(void *arg)
+{
+    (void)arg;
+    soft_irq_runs++;
+    CHECK_EQ(mt_defer(soft_deferred, NULL), MT_OK);
+}
+
 static void driver_task(void *arg)
 {
     (void)arg;
@@ -127,6 +143,13 @@ static void driver_task(void *arg)
     CHECK_EQ(pi_order[0], 1);
     CHECK_EQ(pi_order[1], 3);
     CHECK_EQ(pi_order[2], 4);
+
+    /* Software interrupt -> handler -> deferred work at IRQ exit. */
+    CHECK_EQ(mt_irq_register(MT_IRQ_SOFT, soft_handler, NULL), MT_OK);
+    mt_arch_raise_soft_irq();
+    mt_delay(1000);
+    CHECK_EQ(soft_irq_runs, 1);
+    CHECK_EQ(soft_deferred_runs, 1);
 
     mt_timer_stats_t ts;
     mt_timer_get_stats(&ts);
