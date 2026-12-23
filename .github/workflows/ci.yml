@@ -14,7 +14,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld qemu-system-misc
+          sudo apt-get install -y clang lld qemu-system-misc python3-pytest
 
       - name: Versions
         run: |
