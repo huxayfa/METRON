@@ -1,7 +1,7 @@
 # METRON experiment report
 
-Generated: 2026-12-23T10:01:50+00:00  
-Git revision: `afeecbb` (dirty working tree)
+Generated: 2026-12-23T10:06:01+00:00  
+Git revision: `d3fa115`
 
 - Host: Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44
 - Host compiler: cc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
@@ -59,24 +59,24 @@ Git revision: `afeecbb` (dirty working tree)
 
 | metric | value |
 |---|---|
-| `dispatch_lateness_ns_max` | 676900 |
-| `dispatch_lateness_ns_median` | 348000 |
-| `dispatch_lateness_ns_min` | 258100 |
+| `dispatch_lateness_ns_max` | 1372100 |
+| `dispatch_lateness_ns_median` | 371200 |
+| `dispatch_lateness_ns_min` | 194000 |
 | `dispatch_lateness_ns_n` | 64 |
-| `dispatch_lateness_ns_p95` | 416500 |
-| `dispatch_lateness_ns_p99` | 676900 |
-| `pingpong_per_switch_ns` | 109111 |
+| `dispatch_lateness_ns_p95` | 617400 |
+| `dispatch_lateness_ns_p99` | 1372100 |
+| `pingpong_per_switch_ns` | 282149 |
 | `pingpong_switches` | 400 |
-| `pingpong_total_ns` | 43644400 |
-| `timer_lateness_ns_max` | 346200 |
-| `timer_lateness_ns_median` | 281100 |
-| `timer_lateness_ns_min` | 138300 |
+| `pingpong_total_ns` | 112859700 |
+| `timer_lateness_ns_max` | 1711000 |
+| `timer_lateness_ns_median` | 205300 |
+| `timer_lateness_ns_min` | 58300 |
 | `timer_lateness_ns_n` | 128 |
-| `timer_lateness_ns_p95` | 323900 |
-| `timer_lateness_ns_p99` | 341100 |
-| `trace_bare_loop_ns` | 106100 |
-| `trace_loop_ns` | 2941400 |
-| `trace_overhead_per_event_ns` | 5670 |
+| `timer_lateness_ns_p95` | 445100 |
+| `timer_lateness_ns_p99` | 1661400 |
+| `trace_bare_loop_ns` | 143300 |
+| `trace_loop_ns` | 5242900 |
+| `trace_overhead_per_event_ns` | 10199 |
 
 ## Plots
 
